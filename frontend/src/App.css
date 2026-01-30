@@ -1,0 +1,60 @@
+/* App.css - Modern UI Revamp */
+
+body {
+  font-family: 'Poppins', sans-serif;
+  background: linear-gradient(120deg, #f0f4ff, #97ced6);
+  margin: 0;
+  padding: 0;
+}
+
+div {
+  max-width: 500px;
+  margin: 80px auto;
+  padding: 30px 25px;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+  text-align: center;
+}
+
+h2 {
+  margin-bottom: 25px;
+  font-size: 1.8rem;
+  color: #222;
+  letter-spacing: 1px;
+}
+
+input {
+  width: calc(100% - 60px);
+  padding: 12px 15px;
+  margin-right: 10px;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  outline: none;
+  transition: all 0.3s ease;
+}
+
+input:focus {
+  border-color: #4a90e2;
+  box-shadow: 0 0 10px rgba(74, 144, 226, 0.2);
+}
+
+button {
+  margin-top: 10px;
+  padding: 12px 20px;
+  border: none;
+  background: linear-gradient(135deg, #6a82fb, #fc5c7d);
+  color: white;
+  font-weight: 600;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+
+p {
+  margin-top: 25px;
+  color: #555;
+  font-size: 1rem;
+  line-height: 1.5;
+}
