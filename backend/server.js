@@ -1,56 +1,106 @@
-import express from "express"
-import dotenv from "dotenv"
-import cors from "cors"
-import Groq from "groq-sdk";
+
+import express from "express";
+import dotenv from "dotenv";
+import cors from "cors";
+
+import { ChatGroq } from "@langchain/groq";
+
+import { HumanMessage } from "@langchain/core/messages";
+import { RunnableWithMessageHistory } from "@langchain/core/runnables";
+import { InMemoryChatMessageHistory } from "@langchain/core/chat_history";
 
 
-const app=express();
+import { ChatPromptTemplate, MessagesPlaceholder } from "@langchain/core/prompts";
+
 dotenv.config();
-const groq = new Groq({
-  apiKey: process.env.GROQ_API_KEY,
-});
 
+const app = express();
 app.use(express.json());
 app.use(cors());
 
-//testing the if ai is responding or not by giving content
-
-app.get('/test',async(req,res)=>{
-    try {
-        const completion = await groq.chat.completions.create({
-            model:"llama-3.1-8b-instant",
-            messages:[{role:"user",content:"Say hello in 4 languages"}],
-        });
-        res.json({
-            reply:completion.choices[0].message.content,
-        })
-    } catch (err) {
-        res.status(500).json({error:err.message});
-    }
-})
 
 
-//api to post user input to ai and check if it responds
+//creating the llm
+const llm = new ChatGroq({
+  apiKey: process.env.GROQ_API_KEY,
+  model: "llama-3.1-8b-instant",
+});
 
-app.post('/chat',async (req,res)=>{
-    try {
-        const {message}=req.body;
+//prompt template
 
-        const completion = await groq.chat.completions.create({
-            model:"llama-3.1-8b-instant",
-            messages:[{role:"user",content:message}],
-        });
-        res.json({
-            reply:completion.choices[0].message.content,
-        })
+//    This tells LangChain:
+ // - where to inject chat history
+ // - where to inject new user input
 
-    } catch (error) {
-        res.status(500).json({error:err.message});
-    }
-})
+const prompt = ChatPromptTemplate.fromMessages([
+  new MessagesPlaceholder("history"),
+  ["human", "{input}"],
+]);
 
-const PORT=8000;
+// Combine prompt to  model
+const chain = prompt.pipe(llm);
 
-app.listen(PORT,()=>{
-    console.log(`server is running at ${PORT}`);
-})
+//memory store
+
+const messageStore = new Map();
+
+const getMessageHistory = (sessionId) => {
+  if (!messageStore.has(sessionId)) {
+    messageStore.set(
+      sessionId,
+      new InMemoryChatMessageHistory()
+    );
+  }
+  return messageStore.get(sessionId);
+};
+
+//wrap with memory
+
+const chatWithMemory = new RunnableWithMessageHistory({
+  runnable: chain,              
+  getMessageHistory,
+  inputMessagesKey: "input",    
+  historyMessagesKey: "history" 
+});
+
+
+//routes
+
+app.get("/test", async (req, res) => {
+  try {
+    const response = await llm.invoke([
+      new HumanMessage("Say hello in 4 languages"),
+    ]);
+    res.json({ reply: response.content });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+
+
+app.post("/chat", async (req, res) => {
+  try {
+    const { message, sessionId } = req.body;
+
+    const response = await chatWithMemory.invoke(
+      { input: message },
+      {
+        configurable: {
+          sessionId: sessionId || "default",
+        },
+      }
+    );
+
+    res.json({ reply: response.content });
+
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+
+
+app.listen(8000, () => {
+  console.log(" Server running on port 8000");
+});
